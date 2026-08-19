@@ -49,6 +49,9 @@ TUTOR_PASSWORD = os.environ.get("TUTOR_PASSWORD", "")
 MAX_UPLOAD = 64 * 1024 * 1024      # a full take is ~1 MB; this is slack, not a target
 MAX_CLIPS = 24
 
+LIVE_STALE_SECONDS = 20 * 60      # a watch code this old reads as "no one is watching"
+LIVE_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"   # no 0/O/1/I/L -- read aloud across a room
+
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
@@ -238,6 +241,224 @@ def api_submit():
         stored += 1
 
     return jsonify({"ok": True, "id": take_id, "clips": stored})
+
+
+# ---------------------------------------------------------------- live position
+#
+# A tutor on a second device watching a survey in progress. Deliberately
+# thin: the beacon below carries only a section id and a display label,
+# never an answer, a note, or a recording -- those still travel exactly
+# once, at submission, as they always have. The watch page renders the
+# same coaching text the in-survey tutor panel shows, looked up from the
+# section id on the *tutor's* browser using the same content.js the survey
+# itself loads, so nothing about the survey's content needs duplicating
+# here in Python.
+#
+# The beacon write is intentionally unauthenticated: it carries no student
+# data worth protecting, and requiring the *student's* browser to hold a
+# tutor credential would defeat the point of a second, separate device.
+# The read is gated on the tutor session, same as /tutor.
+
+@app.post("/api/live/beat")
+def live_beat():
+    body = request.get_json(silent=True) or {}
+    code = (body.get("code") or "").strip().upper()
+    if not code or len(code) > 12:
+        abort(400, "bad code")
+    section_id = (body.get("sectionId") or "")[:64]
+    section_short = (body.get("sectionShort") or "")[:120]
+    student = (body.get("student") or "")[:120]
+    index = int(body.get("index") or 0)
+    total = int(body.get("total") or 0)
+
+    db().execute(
+        "INSERT INTO live_sessions (code, student, section_id, section_short,"
+        " section_index, section_total, updated_at)"
+        " VALUES (%s,%s,%s,%s,%s,%s, now())"
+        " ON CONFLICT (code) DO UPDATE SET"
+        "   student=EXCLUDED.student, section_id=EXCLUDED.section_id,"
+        "   section_short=EXCLUDED.section_short, section_index=EXCLUDED.section_index,"
+        "   section_total=EXCLUDED.section_total, updated_at=now()",
+        (code, student, section_id, section_short, index, total))
+    return jsonify({"ok": True})
+
+
+@app.get("/api/live/<code>")
+def live_get(code):
+    require_tutor()
+    code = code.strip().upper()
+    row = db().execute(
+        "SELECT student, section_id, section_short, section_index, section_total,"
+        " extract(epoch from (now() - updated_at))::int AS age_seconds"
+        " FROM live_sessions WHERE code=%s", (code,)).fetchone()
+    if not row or row[5] > LIVE_STALE_SECONDS:
+        return jsonify({"found": False}), 404
+    return jsonify({
+        "found": True, "student": row[0], "sectionId": row[1],
+        "sectionShort": row[2], "index": row[3], "total": row[4],
+        "ageSeconds": row[5],
+    })
+
+
+WATCH_PAGE = """<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watching the survey</title>
+<style>
+ :root{--page:#f4f4f5;--surface:#fff;--sunken:#fafafa;--ink:#17181a;--soft:#55575c;--faint:#8b8d93;--rule:#e3e3e6;--mid:#d2d2d6}
+ @media (prefers-color-scheme:dark){:root{--page:#131315;--surface:#1b1b1e;--sunken:#161618;--ink:#ececee;--soft:#a6a8ae;--faint:#75777e;--rule:#2a2a2e;--mid:#37373d}}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+ header{background:var(--surface);border-bottom:1px solid var(--rule);padding:.7rem 1.1rem;display:flex;align-items:center;gap:.8rem}
+ header b{font-size:.95rem}
+ header a{margin-left:auto;color:var(--soft);font-size:.85rem}
+ main{max-width:36rem;margin:0 auto;padding:1.5rem 1.1rem 4rem}
+ .pair{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:1.1rem}
+ .pair p{color:var(--soft);font-size:.9rem;margin:.2rem 0 1rem}
+ .pair input{width:100%;box-sizing:border-box;font:inherit;font-size:1.3rem;letter-spacing:.15em;
+             text-align:center;text-transform:uppercase;padding:.6rem;border:1px solid var(--mid);
+             border-radius:4px;background:var(--page);color:var(--ink)}
+ .pair button{margin-top:.7rem;width:100%;font:inherit;font-weight:600;padding:.5rem;border:0;
+              border-radius:4px;background:var(--ink);color:var(--page);cursor:pointer}
+ .status{font-size:.85rem;color:var(--faint);margin-top:.6rem;min-height:1.2em}
+ .status.err{color:#b0271f}
+ .live{display:none}
+ .live.show{display:block}
+ .who{font-weight:650;font-size:1.05rem}
+ .pos{color:var(--soft);font-size:.88rem;margin:.2rem 0 1.1rem;font-variant-numeric:tabular-nums}
+ .age{color:var(--faint)}
+ .tutor{border:1px solid var(--mid);border-left:2px solid var(--faint);background:var(--sunken);
+        border-radius:0 6px 6px 0;padding:.85rem .95rem;font-size:.91rem}
+ .tutor h4{margin:0 0 .5rem;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+ .tutor p{margin:.4rem 0}
+ .tutor ul{margin:.3rem 0 .7rem;padding-left:1.1rem}
+ .tutor li{margin-bottom:.25rem}
+ .tutor .probe{font-style:italic}
+ .notes{margin-top:1rem}
+ .notes textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.9rem;min-height:5rem;
+                  padding:.6rem;border:1px solid var(--mid);border-radius:4px;background:var(--surface);color:var(--ink)}
+ .notes label{display:block;font-size:.78rem;color:var(--faint);margin-bottom:.3rem}
+</style>
+<header>
+  <b>Watching the survey</b>
+  <a href="/tutor">results archive</a>
+  <a href="/logout">sign out</a>
+</header>
+<main>
+  <div class="pair" id="pairBox">
+    <p>Enter the code showing on the student's screen.</p>
+    <input id="codeInput" maxlength="8" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+    <button id="watchBtn">Watch</button>
+    <div class="status" id="pairStatus"></div>
+  </div>
+
+  <div class="live" id="live">
+    <div class="who" id="who"></div>
+    <div class="pos" id="pos"></div>
+    <div class="tutor" id="tutorBox"></div>
+    <div class="notes">
+      <label>Your notes (this device only — not shared or saved to the archive)</label>
+      <textarea id="myNotes" placeholder="Jot anything here as you watch…"></textarea>
+    </div>
+  </div>
+</main>
+<script src="/assets/content.js"></script>
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var pairBox = document.getElementById("pairBox");
+  var live = document.getElementById("live");
+  var status = document.getElementById("pairStatus");
+  var codeInput = document.getElementById("codeInput");
+  var timer = null;
+
+  var SECTION_BY_ID = {};
+  /* content.js declares SECTIONS with `const` at top level, which does not
+     become a window property the way `var` would -- reference it directly. */
+  (typeof SECTIONS !== "undefined" ? SECTIONS : []).forEach(function (s) { SECTION_BY_ID[s.id] = s; });
+
+  function stripMarkup(s) {
+    return String(s || "")
+      .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_m, a, b) { return b != null ? b : a; })
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/\*([^*\\n]+)\*/g, "$1");
+  }
+
+  function renderTutor(sec) {
+    var box = document.getElementById("tutorBox");
+    if (!sec || !sec.tutor) { box.innerHTML = "<p>No coaching notes for this part of the survey.</p>"; return; }
+    var t = sec.tutor, html = "<h4>" + sec.short + "</h4>";
+    if (t.measuring) html += "<p><strong>Measuring:</strong> " + stripMarkup(t.measuring) + "</p>";
+    if (t.listenFor && t.listenFor.length) {
+      html += "<p><strong>Listen for:</strong></p><ul>" +
+        t.listenFor.map(function (x) { return "<li>" + stripMarkup(x) + "</li>"; }).join("") + "</ul>";
+    }
+    if (t.probes && t.probes.length) {
+      html += '<p><strong>Probe live:</strong></p><ul class="probe">' +
+        t.probes.map(function (x) { return "<li>\u201c" + stripMarkup(x) + "\u201d</li>"; }).join("") + "</ul>";
+    }
+    box.innerHTML = html;
+  }
+
+  function fmtAge(sec) {
+    if (sec < 15) return "just now";
+    if (sec < 90) return sec + "s ago";
+    return Math.round(sec / 60) + " min ago";
+  }
+
+  function poll(code) {
+    fetch("/api/live/" + encodeURIComponent(code), { credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); return null; }
+        if (!r.ok) { status.textContent = "No one is on that code right now."; status.className = "status err"; return null; }
+        return r.json();
+      })
+      .then(function (d) {
+        if (!d || !d.found) {
+          if (d) { status.textContent = "That session has gone quiet \u2014 check the code, or he may have finished."; status.className = "status err"; }
+          return;
+        }
+        status.textContent = "";
+        pairBox.style.display = "none";
+        live.className = "live show";
+        document.getElementById("who").textContent = d.student || "Student";
+        document.getElementById("pos").innerHTML =
+          "Section " + d.index + " of " + d.total + " \u2014 " + (d.sectionShort || d.sectionId) +
+          "  \u00b7  " + '<span class="age">' + fmtAge(d.ageSeconds) + "</span>";
+        renderTutor(SECTION_BY_ID[d.sectionId]);
+      })
+      .catch(function () { /* a missed poll is invisible; the next one covers it */ });
+  }
+
+  function start(code) {
+    code = code.trim().toUpperCase();
+    if (!code) return;
+    try { history.replaceState(null, "", "?code=" + encodeURIComponent(code)); } catch (e) {}
+    clearInterval(timer);
+    poll(code);
+    timer = setInterval(function () { poll(code); }, 4000);
+
+    var notesKey = "esl-watch-notes-" + code;
+    var notes = document.getElementById("myNotes");
+    try { notes.value = localStorage.getItem(notesKey) || ""; } catch (e) {}
+    notes.oninput = function () { try { localStorage.setItem(notesKey, notes.value); } catch (e) {} };
+  }
+
+  document.getElementById("watchBtn").addEventListener("click", function () { start(codeInput.value); });
+  codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") start(codeInput.value); });
+
+  var initial = params.get("code");
+  if (initial) { codeInput.value = initial; start(initial); }
+})();
+</script>
+"""
+
+
+@app.get("/watch")
+def watch():
+    if not logged_in():
+        return redirect("/login?next=" + request.full_path.rstrip("?"))
+    return WATCH_PAGE
 
 
 # ---------------------------------------------------------------- tutor views

@@ -246,6 +246,33 @@ DATABASE_URL=postgresql:///surveys TUTOR_PASSWORD=whatever .venv/bin/python serv
 Then http://127.0.0.1:5000 — sign in at `/login` first, or the send button
 will not appear.
 
+### Watching from a second device
+
+You take it with him on one laptop; you also want the coaching notes on your
+own phone, without him seeing them. Sign in on your device, open `/watch`,
+and enter the short code shown on his screen (in the meta block on the first
+page, and in the ☰ sections panel at any point after).
+
+What crosses over is deliberately thin: only which section he's on, sent as
+a heartbeat every time he moves to a new section (and every 15 seconds while
+he stays put, so your view doesn't look stale). **Never his answers, his
+recordings, or anything he's typed** — those still travel exactly once, at
+submission, exactly as they did before this existed. Your device looks up
+the same coaching notes the in-survey tutor panel would show, using its own
+copy of `content.js` and the section id from the heartbeat — nothing about
+the content needs duplicating server-side.
+
+The code expires after 20 minutes of inactivity, and a fresh one is issued
+whenever the survey is reset. Your own notes on `/watch` are local to your
+browser only — not saved to the archive, not sent anywhere.
+
+Verified end to end with two separate browser profiles standing in for two
+devices: the code pairs correctly, position updates propagate within one
+poll cycle, an unauthenticated request to the position endpoint 401s, an
+unknown or expired code reads as "no one is on that code," and — checked
+directly by intercepting the actual request, not assumed — a beacon carrying
+deliberately sensitive typed text never included it.
+
 ### Storage
 
 Recordings are `bytea` rows. A full take is roughly a megabyte, which

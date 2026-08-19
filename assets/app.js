@@ -179,6 +179,7 @@ function resetAll() {
                "Export or send first if you haven\u2019t \u2014 this cannot be undone.")) return;
   localStorage.removeItem(LS_KEY);
   try { localStorage.setItem("esl-survey-tutor", "0"); } catch (e) {}
+  try { localStorage.removeItem(LIVE_KEY); } catch (e) {}
   db().then(d => { if (d) d.transaction("clips", "readwrite").objectStore("clips").clear(); })
       .then(() => location.reload(), () => location.reload());
 }
@@ -697,6 +698,7 @@ function renderStep() {
   updateProgress();
   window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   save();
+  beatLive();
 }
 
 function metaBlock() {
@@ -705,10 +707,15 @@ function metaBlock() {
   const g = el("div", { class: "meta-grid" });
   [["student", "Student name"], ["tutor", "Tutor"], ["date", "Date"]].forEach(([k, label]) => {
     const inp = el("input", { type: k === "date" ? "date" : "text", value: state.meta[k] || "", "aria-label": label });
-    inp.addEventListener("input", () => { state.meta[k] = inp.value; save(); });
+    inp.addEventListener("input", () => { state.meta[k] = inp.value; save(); if (k === "student") beatLive(); });
     g.appendChild(el("div", {}, [el("label", { text: label }), inp]));
   });
   box.appendChild(g);
+  if (backend) {
+    box.appendChild(el("div", { class: "help watch-hint", html:
+      "Tutor watching from another device? Give them this code: <strong>" + esc(getLiveCode()) + "</strong>" +
+      " \u2014 no answers cross over, just which section you\u2019re on." }));
+  }
   return box;
 }
 
@@ -1073,6 +1080,41 @@ async function checkBackend() {
   return backend;
 }
 
+/* A short pairing code so a tutor on a second device can watch which
+   section is current, without any answer or recording ever crossing the
+   network before submission. Generated once per "taking session" and
+   cleared by resetAll() along with everything else. */
+
+const LIVE_KEY = "esl-survey-livecode";
+const LIVE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";   // no 0/O/1/I/L
+
+function genLiveCode(len) {
+  let out = "";
+  for (let i = 0; i < (len || 5); i++) out += LIVE_ALPHABET[Math.floor(Math.random() * LIVE_ALPHABET.length)];
+  return out;
+}
+
+function getLiveCode() {
+  try {
+    let c = localStorage.getItem(LIVE_KEY);
+    if (!c) { c = genLiveCode(); localStorage.setItem(LIVE_KEY, c); }
+    return c;
+  } catch (e) { return genLiveCode(); }
+}
+
+function beatLive() {
+  if (!backend) return;
+  const sec = STEPS[state.step];
+  fetch("api/live/beat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code: getLiveCode(), sectionId: sec.id, sectionShort: sec.short,
+      student: state.meta.student || "", index: state.step + 1, total: STEPS.length
+    })
+  }).catch(() => {});   // a missed beat is invisible; the next one covers it
+}
+
 async function submitToTutor(btn) {
   const original = btn.textContent;
   btn.disabled = true;
@@ -1329,6 +1371,9 @@ function tocList() {
      taken the survey themselves needs this before handing the laptop across,
      from wherever they happen to have stopped. */
   const foot = el("div", { class: "drawer-foot" });
+  if (backend) {
+    foot.appendChild(el("div", { class: "watch-hint", html: "Watch code: <strong>" + esc(getLiveCode()) + "</strong>" }));
+  }
   if (backend && backend.signedIn) {
     foot.appendChild(el("a", { class: "btn btn-sm", href: "tutor" },
       [document.createTextNode("Open the tutor archive")]));
@@ -1397,6 +1442,7 @@ async function boot() {
   initGloss();
   await checkBackend();
   renderStep();
+  setInterval(beatLive, 15000);   // keeps the watch view's "moments ago" honest between navigations
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

@@ -793,3 +793,8 @@ body:not(.tutor-on) .tutor { display: none; }
   gap: .45rem;
 }
 .drawer-foot .btn { text-decoration: none; }
+
+/* pairing code hints */
+.watch-hint { font-size: .84rem; }
+.watch-hint strong { font-variant-numeric: tabular-nums; letter-spacing: .1em; }
+.drawer-foot .watch-hint { width: 100%; margin-bottom: .3rem; color: var(--ink-soft); }

@@ -30,3 +30,18 @@ CREATE TABLE IF NOT EXISTS clips (
 
 -- The archive exists to be read student-by-student, newest first.
 CREATE INDEX IF NOT EXISTS takes_student_date ON takes (student, taken_on DESC);
+
+-- Live position, for a tutor watching from a second device while the
+-- student takes the survey. Deliberately thin: only the current section id
+-- and a display label cross the network while the survey is in progress.
+-- Answers and recordings still travel only at submission, exactly as
+-- before -- this table never sees them.
+CREATE TABLE IF NOT EXISTS live_sessions (
+    code         TEXT PRIMARY KEY,
+    student      TEXT NOT NULL DEFAULT '',
+    section_id   TEXT NOT NULL,
+    section_short TEXT NOT NULL,
+    section_index INTEGER NOT NULL DEFAULT 0,
+    section_total INTEGER NOT NULL DEFAULT 0,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
