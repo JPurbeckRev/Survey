@@ -873,8 +873,12 @@ function renderResults(app) {
 
   const reset = el("div", { style: "margin-top:2rem" }, [
     mkBtn("Clear everything and start over", "", () => {
-      if (!confirm("Delete all answers and recordings from this browser? This cannot be undone.")) return;
+      if (!confirm("Delete every answer and recording from this browser, and switch the tutor panel off?\n\n" +
+                   "Export first if you haven\u2019t \u2014 this cannot be undone.")) return;
       localStorage.removeItem(LS_KEY);
+      /* The panel is off for whoever takes it next. A tutor who wants it back
+         presses T; a student who was never meant to read it never sees it. */
+      try { localStorage.setItem("esl-survey-tutor", "0"); } catch (e) {}
       db().then(d => { if (d) d.transaction("clips", "readwrite").objectStore("clips").clear(); })
           .then(() => location.reload(), () => location.reload());
     })

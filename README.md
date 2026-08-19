@@ -126,6 +126,76 @@ what it means if contrastive stress lands on `still` or `don't`.
 
 ---
 
+## Where the answers go
+
+**Nowhere, until someone exports them.** There is no backend, no database and
+no submit button. Answers live in the browser's `localStorage` and recordings
+in its `IndexedDB`, on the machine the survey was taken on. Hosting it changes
+nothing about this: the Render deployment serves files and receives no data
+back. So a completed survey exists in exactly one place until you export it.
+
+That is deliberate. The survey collects a student's name, their voice, and
+their answers about anxiety, family and confidence. Nothing that sensitive
+should sit on a server that does not need to hold it.
+
+The practical consequences:
+
+- **Finish the export before you close the tab.** The results page is the only
+  way the data leaves the browser.
+- **One browser, one survey at a time.** A second person taking it on the same
+  browser continues the first person's answers.
+- **Clear it between takers.** "Clear everything and start over" on the results
+  page wipes answers and recordings and switches the tutor panel off.
+
+### Taking it yourself first
+
+Worth doing, and it needs one piece of hygiene:
+
+1. Take it end to end, tutor panel on if you want to read the notes.
+2. Export the zip, so you have a sample to look at.
+3. Hit **Clear everything and start over**.
+
+Step 3 matters. Without it he opens the survey onto your answers, and the
+tutor panel — which discusses his shyness in the third person — is still on
+screen. Clearing switches the panel off for exactly this reason; press
+<kbd>T</kbd> to bring it back once he has started.
+
+---
+
+## Keeping the results
+
+`intake.py` files an export into a dated archive and rebuilds an index:
+
+```
+python3 intake.py ~/Downloads/kevin-senior-survey-2026-08-19.zip
+```
+
+```
+results/
+  INDEX.md                  every take: date, completion, recordings
+  kevin/
+    2026-08-19/             summary.md, answers.json, vocabulary.md, audio/
+    2027-06-05/             the June retake, filed alongside it
+```
+
+`INDEX.md` calls out any student with more than one take, because that
+comparison is the measurement the survey exists to produce. Run `python3
+intake.py` with no arguments to rebuild the index without filing anything.
+Re-filing the same student and date requires `--force`.
+
+**`results/` is gitignored here, and should stay that way** — this repository
+is public, and the archive holds a minor's voice recordings and personal
+answers. Two workable homes for it:
+
+- **A private repository.** Clone it somewhere else, copy `intake.py` into it,
+  and commit as normal. Version history for free, nothing public.
+- **A synced folder.** Point `RESULTS` in `intake.py` at a Drive or Dropbox
+  path and skip git entirely.
+
+Either way, do not remove `results/` from `.gitignore` in this repo.
+
+---
+
 ## Exports
 
 From the results page:
@@ -200,6 +270,7 @@ assets/content.js       ← all survey wording, glossary, tutor notes
 assets/app.js           engine: rendering, storage, recorder, exports, zip
 assets/styles.css       one stylesheet, light + dark, print rules
 build.py                inlines the above → survey-standalone.html
+intake.py               files an export into results/ and indexes it
 render.yaml             static-site blueprint for Render
 ```
 
