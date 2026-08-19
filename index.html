@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Senior Year Survey</title>
+<meta name="description" content="A start-of-year ESL survey that is itself a speaking, reading and vocabulary lesson.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Senior Year Survey <small>Year 4</small></div>
+    <button type="button" id="btnVocab" class="icon-btn" title="Words you've looked up" aria-label="Vocabulary">A–Z</button>
+    <button type="button" id="btnToc" class="icon-btn" title="Sections" aria-label="Sections">☰</button>
+    <button type="button" id="btnTutor" class="icon-btn" title="Tutor panel (press T)" aria-label="Tutor panel" aria-pressed="false">Tutor</button>
+    <button type="button" id="btnTheme" class="icon-btn" title="Light / dark" aria-label="Theme">◐</button>
+  </div>
+  <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+</header>
+
+<main id="app"></main>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <button type="button" id="btnBack" class="btn-ghost">← Back</button>
+    <span class="nav-step" id="navStep"></span>
+    <span class="nav-spacer"></span>
+    <button type="button" id="btnNext" class="btn-primary">Next →</button>
+  </div>
+</nav>
+
+<div class="drawer-scrim" id="drawerScrim"></div>
+<aside class="drawer" id="drawer" aria-label="Panel">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Sections</h3>
+    <span style="margin-left:auto"></span>
+    <button type="button" id="drawerClose" class="icon-btn" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div id="glossPop" role="tooltip"></div>
+<div class="save-flash" id="saveFlash">Saved</div>
+
+<script src="assets/content.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
