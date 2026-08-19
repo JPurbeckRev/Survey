@@ -139,6 +139,26 @@ Either way:
 - **Clear it between takers.** "Clear everything and start over" on the results
   page wipes answers and recordings and switches the tutor panel off.
 
+### If the connection drops mid-session
+
+Answering and recording need nothing from the network — they write straight
+to `localStorage` and `IndexedDB` in that browser, so a dropped connection
+mid-survey costs nothing. Keep going; nothing is lost, and there is nothing
+to resume because it was never interrupted at the data layer.
+
+Two narrower cases:
+
+- **The tab gets closed or reloaded while genuinely offline.** There is no
+  offline page cache (no service worker), so the browser shows its own
+  offline error until connectivity returns. Reload once it does — the survey
+  reopens exactly where it left off, because that comes from local storage,
+  not the network.
+- **"Send to your tutor" is clicked and the request drops.** The button
+  re-enables itself and a toast points at the exports next to it — download
+  the `.zip` — which also works fully offline, since building it is a
+  client-side operation too. Retrying the send once the connection returns
+  is safe; it only fails to send, it never half-submits.
+
 ### Starting over
 
 The **☰ sections panel** has **Start over** at the bottom, reachable from any

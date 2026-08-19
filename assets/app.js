@@ -1056,13 +1056,19 @@ async function checkBackend() {
      looks like a fault when it is just the offline copy doing its job. */
   if (location.protocol !== "http:" && location.protocol !== "https:") return null;
   try {
-    const r = await fetch("api/config", { credentials: "same-origin" });
+    /* A dropped connection does not always fail fast -- wifi can stay
+       associated with no route out, and a plain fetch just hangs. Bound it,
+       so a bad network at boot cannot stall the survey opening at all. */
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    const r = await fetch("api/config", { credentials: "same-origin", signal: ctrl.signal });
+    clearTimeout(timer);
     if (!r.ok) return null;
     const ct = r.headers.get("content-type") || "";
     if (ct.indexOf("json") < 0) return null;   // a 200 HTML page is not our API
     backend = await r.json();
   } catch (e) {
-    backend = null;                            // file://, offline, no server
+    backend = null;                            // file://, offline, no server, or timed out
   }
   return backend;
 }
