@@ -51,33 +51,21 @@ means recording, amber means something needs attention), never decorative.
 
 ## Hosting it
 
-The survey is static — no build, no server, no database — so any static host
-serves it as-is from the repository root.
+Two options, and the survey files are identical in both.
 
-**Serve it over HTTPS.** The recorder uses `getUserMedia`, which browsers only
-allow in a secure context: `https://`, `localhost`, or a local `file://` page.
-On a plain `http://` host every speaking task fails.
+**Static only** — no server, no database. Any static host serves it from the
+repository root: Render Static Site, GitHub Pages, Netlify, Cloudflare Pages,
+an S3 bucket. Build command empty, publish directory `.`. Results come out as
+a `.zip` you export at the end.
 
-### Render
+**With the backend** — a Render web service plus Postgres, so finished surveys
+submit themselves and collect at `/tutor`. See [The backend](#the-backend);
+`render.yaml` declares it.
 
-`render.yaml` in the repo root declares a static site. Either point Render at
-the blueprint, or create the service by hand with these settings:
-
-| Setting | Value |
-|---|---|
-| Type | Static Site |
-| Repository | `JPurbeckRev/Survey` |
-| Branch | `claude/esl-survey-tool-senior-s868v1` |
-| Build command | *(leave empty)* |
-| Publish directory | `.` |
-
-Render issues the TLS certificate automatically, so the microphone works on
-the deployed URL.
-
-### Anywhere else
-
-The same four answers apply to GitHub Pages, Netlify, Cloudflare Pages or an
-S3 bucket: no build, publish the root, serve over HTTPS.
+**Either way, serve it over HTTPS.** The recorder uses `getUserMedia`, which
+browsers only allow in a secure context — `https://`, `localhost`, or a local
+`file://` page. On a plain `http://` host every speaking task fails while the
+rest of the page looks fine. Render issues the certificate automatically.
 
 ---
 
@@ -128,20 +116,24 @@ what it means if contrastive stress lands on `still` or `don't`.
 
 ## Where the answers go
 
-**Nowhere, until someone exports them.** There is no backend, no database and
-no submit button. Answers live in the browser's `localStorage` and recordings
-in its `IndexedDB`, on the machine the survey was taken on. Hosting it changes
-nothing about this: the Render deployment serves files and receives no data
-back. So a completed survey exists in exactly one place until you export it.
+The survey runs two ways, and it is the same files either way.
 
-That is deliberate. The survey collects a student's name, their voice, and
-their answers about anxiety, family and confidence. Nothing that sensitive
-should sit on a server that does not need to hold it.
+**Without a backend** — opened from a file, a static host, or the artifact
+link — nothing is submitted anywhere. Answers live in the browser's
+`localStorage` and recordings in its `IndexedDB`, on the machine it was taken
+on, until someone exports the `.zip` from the results page. No server, nothing
+to secure, nothing to back up.
 
-The practical consequences:
+**With the backend** (`server/`) — a "Send to your tutor" button appears on the
+results page and files the take into Postgres, where `/tutor` lists every
+submission with its recordings playable in the browser.
 
-- **Finish the export before you close the tab.** The results page is the only
-  way the data leaves the browser.
+The page detects which situation it is in by asking for `/api/config` once on
+load. No backend means no button and no behavior change, so the standalone
+file stays a genuine fallback if the service is down mid-session.
+
+Either way:
+
 - **One browser, one survey at a time.** A second person taking it on the same
   browser continues the first person's answers.
 - **Clear it between takers.** "Clear everything and start over" on the results
@@ -152,7 +144,7 @@ The practical consequences:
 Worth doing, and it needs one piece of hygiene:
 
 1. Take it end to end, tutor panel on if you want to read the notes.
-2. Export the zip, so you have a sample to look at.
+2. Export the zip, or send it, so you have a sample to look at.
 3. Hit **Clear everything and start over**.
 
 Step 3 matters. Without it he opens the survey onto your answers, and the
@@ -162,9 +154,81 @@ screen. Clearing switches the panel off for exactly this reason; press
 
 ---
 
-## Keeping the results
+## The backend
 
-`intake.py` files an export into a dated archive and rebuilds an index:
+`server/app.py` is a small Flask app serving three things from one Render
+service:
+
+| Path | What it is |
+|---|---|
+| `/` | the survey |
+| `/login` | tutor sign-in |
+| `/tutor` | every submitted take, audio playable inline, zip per take |
+| `/api/submit` | where a finished survey is posted |
+
+### Who can submit
+
+**Submission requires the tutor to be signed in on that browser.** The survey
+page is public — anyone with the URL can open and complete it — so any token
+shipped to the page would be readable by whoever loaded it. Gating on the
+tutor's session cookie is the only thing that actually holds. Since the
+student takes the survey in session on your laptop, this costs nothing and
+means a stranger cannot put rows in your database.
+
+If you later want him taking it unsupervised at home, this is the piece to
+change: issue a signed single-use link per take rather than opening the
+endpoint up.
+
+### Deploying it
+
+A Render **Static Site cannot be converted** into a web service, so create a
+new one and delete the old:
+
+1. **New → Blueprint**, point it at this repo. `render.yaml` declares the web
+   service and a Postgres database together.
+2. Render will prompt for **`TUTOR_PASSWORD`** — it is marked `sync: false`
+   precisely so it is never committed. `SECRET_KEY` is generated for you.
+3. Delete the old static site once the new service answers.
+
+By hand instead of by blueprint: runtime Python, build
+`pip install -r server/requirements.txt`, start
+`gunicorn --chdir server app:app --bind 0.0.0.0:$PORT`, plus a Postgres
+instance with its connection string in `DATABASE_URL`.
+
+The schema applies itself on boot — `CREATE TABLE IF NOT EXISTS` behind a
+Postgres advisory lock, so multiple gunicorn workers starting at once cannot
+race, with retries for a database still coming up on first deploy.
+
+**Free-tier caveats.** Free Render web services sleep when idle, so the first
+request after a quiet spell is slow — an annoyance mid-session, not a blocker.
+Free Postgres instances expire; check Render's current terms, because losing
+the database loses the archive. Verify all of this on Render's site — I could
+not reach it to confirm.
+
+### Running it locally
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r server/requirements.txt
+createdb surveys
+DATABASE_URL=postgresql:///surveys TUTOR_PASSWORD=whatever .venv/bin/python server/app.py
+```
+
+Then http://127.0.0.1:5000 — sign in at `/login` first, or the send button
+will not appear.
+
+### Storage
+
+Recordings are `bytea` rows. A full take is roughly a megabyte, which
+Postgres handles comfortably, and it means the audio is covered by the same
+backups as everything else rather than needing its own story.
+
+---
+
+## Keeping a local archive
+
+`intake.py` files an exported `.zip` into a dated folder and rebuilds an index.
+Useful with or without the backend — and the way to get results out of a
+free-tier database before it expires.
 
 ```
 python3 intake.py ~/Downloads/kevin-senior-survey-2026-08-19.zip
@@ -185,14 +249,8 @@ Re-filing the same student and date requires `--force`.
 
 **`results/` is gitignored here, and should stay that way** — this repository
 is public, and the archive holds a minor's voice recordings and personal
-answers. Two workable homes for it:
-
-- **A private repository.** Clone it somewhere else, copy `intake.py` into it,
-  and commit as normal. Version history for free, nothing public.
-- **A synced folder.** Point `RESULTS` in `intake.py` at a Drive or Dropbox
-  path and skip git entirely.
-
-Either way, do not remove `results/` from `.gitignore` in this repo.
+answers. Keep it in a private repository, or point `RESULTS` in `intake.py` at
+a synced folder and skip git entirely.
 
 ---
 
@@ -271,7 +329,10 @@ assets/app.js           engine: rendering, storage, recorder, exports, zip
 assets/styles.css       one stylesheet, light + dark, print rules
 build.py                inlines the above → survey-standalone.html
 intake.py               files an export into results/ and indexes it
-render.yaml             static-site blueprint for Render
+server/app.py           Flask backend: submit endpoint + tutor archive
+server/schema.sql       Postgres tables
+server/requirements.txt pinned server dependencies
+render.yaml             Render blueprint: web service + Postgres
 ```
 
 No build step is required for normal use; `build.py` only produces the

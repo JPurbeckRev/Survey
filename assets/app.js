@@ -837,8 +837,13 @@ function renderResults(app) {
 
   /* exports */
   const ex = el("div", { class: "export-row" });
-  if (!HOSTED) ex.appendChild(mkBtn("Download everything (.zip)", "btn-primary", downloadZip));
-  ex.appendChild(mkBtn("Summary (.md)", HOSTED ? "btn-primary" : "", () => saveBlob(new Blob([toMarkdown()], { type: "text/markdown" }), baseName() + "-summary.md")));
+  const canSend = !!(backend && backend.canSubmit);
+  if (canSend) {
+    const send = mkBtn("Send to your tutor", "btn-primary", () => submitToTutor(send));
+    ex.appendChild(send);
+  }
+  if (!HOSTED) ex.appendChild(mkBtn("Download everything (.zip)", canSend ? "" : "btn-primary", downloadZip));
+  ex.appendChild(mkBtn("Summary (.md)", (HOSTED && !canSend) ? "btn-primary" : "", () => saveBlob(new Blob([toMarkdown()], { type: "text/markdown" }), baseName() + "-summary.md")));
   ex.appendChild(mkBtn("Raw answers (.json)", "", () => saveBlob(new Blob([toJSON()], { type: "application/json" }), baseName() + "-answers.json")));
   ex.appendChild(mkBtn("Vocabulary list (.md)", "", () => saveBlob(new Blob([vocabMd()], { type: "text/markdown" }), baseName() + "-vocabulary.md")));
   ex.appendChild(mkBtn("Print / PDF", "", () => window.print()));
@@ -1009,6 +1014,65 @@ function toJSON() {
 
 const HOSTED = !!(window.claude && typeof window.claude.use === "function");
 let downloadsNs;
+
+/* An optional backend. When the survey is served by server/app.py and a tutor
+   is signed in on this browser, the results page grows a "Send to your tutor"
+   button. Everywhere else -- the standalone file, a plain static host, the
+   artifact viewer -- this lookup fails, `backend` stays null, and the page
+   behaves exactly as it always has. The export is never the fallback plan;
+   it is the plan, and sending is the convenience on top. */
+
+let backend = null;
+
+async function checkBackend() {
+  /* A file:// page cannot fetch at all, and trying logs a console error that
+     looks like a fault when it is just the offline copy doing its job. */
+  if (location.protocol !== "http:" && location.protocol !== "https:") return null;
+  try {
+    const r = await fetch("api/config", { credentials: "same-origin" });
+    if (!r.ok) return null;
+    const ct = r.headers.get("content-type") || "";
+    if (ct.indexOf("json") < 0) return null;   // a 200 HTML page is not our API
+    backend = await r.json();
+  } catch (e) {
+    backend = null;                            // file://, offline, no server
+  }
+  return backend;
+}
+
+async function submitToTutor(btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Sending\u2026";
+  try {
+    const payload = JSON.parse(toJSON());
+    payload.summaryMd = toMarkdown();
+    payload.vocabularyMd = vocabMd();
+    payload.clipSeconds = {};
+
+    const fd = new FormData();
+    Object.keys(audio).forEach(id => {
+      payload.clipSeconds[id] = Math.round(audio[id].dur || 0);
+      fd.append("clip:" + id, audio[id].blob, fileNameFor(id, audio[id].ext));
+    });
+    fd.append("payload", JSON.stringify(payload));
+
+    const r = await fetch("api/submit", { method: "POST", body: fd, credentials: "same-origin" });
+    if (r.status === 401) {
+      toast("Sign in as tutor first, then press send again.", 4500);
+      btn.disabled = false; btn.textContent = original;
+      return;
+    }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    btn.textContent = "Sent \u2713";
+    toast("Sent \u2014 " + j.clips + " recording" + (j.clips === 1 ? "" : "s") + " stored.", 4500);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = original;
+    toast("Couldn\u2019t send (" + (err.message || "error") + "). Download the .zip instead.", 6000);
+  }
+}
 
 async function downloads() {
   if (downloadsNs !== undefined) return downloadsNs;
@@ -1281,6 +1345,7 @@ async function boot() {
   });
 
   initGloss();
+  await checkBackend();
   renderStep();
 }
 
