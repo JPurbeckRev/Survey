@@ -1,11 +1,11 @@
 # Senior Year Survey
 
-A start-of-year survey for a one-to-one ESL student — built so that **taking the
+A start-of-year survey for a one-on-one ESL student — built so that **taking the
 survey is itself a lesson**. It reads at seminar/interview level, glosses its own
 vocabulary, and makes the student produce spoken English six times before the end.
 
 Designed for a specific case: a Mandarin-L1 senior, fourth year with the same
-tutor, strong writing and spelling, under-practised and self-conscious speech.
+tutor, strong writing and spelling, under-practiced and self-conscious speech.
 The content is in one editable file, so it retargets easily.
 
 ---
@@ -36,9 +36,11 @@ python3 build.py --artifact     # → survey-artifact.html (no <html>/<head>/<bo
 `survey-standalone.html` inlines the CSS and JS and behaves identically. Both
 outputs are generated and gitignored.
 
-Headings and the read-aloud passage are set in Newsreader, loaded from Google
-Fonts, over a system oldstyle-serif fallback — offline the page silently uses
-the fallback and nothing else changes.
+There are no webfonts and no network requests of any kind: the interface is
+set in the reader's system UI face, and the only serif is Georgia, used solely
+for the read-aloud passage in Section 4 because that text exists to be read
+aloud. The palette is near-monochrome by design — color is functional (red
+means recording, amber means something needs attention), never decorative.
 
 > **Microphone note.** `getUserMedia` needs `https://`, `localhost`, or a
 > `file://` page. Some embedded viewers block it. If recording fails, the app
@@ -128,7 +130,7 @@ Item types: `prose`, `passage`, `text`, `lines`, `single`, `multi`, `grid`,
   prompt: "You've missed what someone said. Twice…",
   help: "Conversation [[repair]] is a skill with fixed phrases.",
   options: [
-    { v: "pardon", label: "“Sorry — pardon?”", note: "Third time, this gets a straight repeat." },
+    { v: "pardon", label: "“Sorry — what?”", note: "Third time, this gets a straight repeat." },
     …
   ] }
 ```

@@ -25,7 +25,7 @@
    ============================================================ */
 
 const GLOSSARY = {
-  "unrehearsed":   { pos: "adj", def: "not planned or practised beforehand", zh: "未经准备的" },
+  "unrehearsed":   { pos: "adj", def: "not planned or practiced beforehand", zh: "未经准备的" },
   "filler":        { pos: "n",   def: "a sound or word — um, like, you know — that fills a pause while you think", zh: "填充词" },
   "register":      { pos: "n",   def: "how formal or casual language is; the “level” you speak at", zh: "语域 / 语体" },
   "hedge":         { pos: "v",   def: "to soften a statement so it sounds less certain or less forceful", zh: "委婉表达" },
@@ -33,8 +33,8 @@ const GLOSSARY = {
   "deflect":       { pos: "v",   def: "to turn attention away from yourself", zh: "回避、转移话题" },
   "concision":     { pos: "n",   def: "saying something in as few words as it needs", zh: "简洁" },
   "idiom":         { pos: "n",   def: "a phrase whose meaning you can’t work out from the separate words", zh: "习语" },
-  "prosody":       { pos: "n",   def: "the rhythm, stress and melody of speech — the music under the words", zh: "韵律" },
-  "articulate":    { pos: "v",   def: "to put something into clear, organised words", zh: "清楚地表达" },
+  "prosody":       { pos: "n",   def: "the rhythm, stress, and melody of speech — the music under the words", zh: "韵律" },
+  "articulate":    { pos: "v",   def: "to put something into clear, organized words", zh: "清楚地表达" },
   "get by":        { pos: "phr v", def: "to manage — but only just", zh: "勉强应付" },
   "settle on":     { pos: "phr v", def: "to finally decide on one option", zh: "最终决定" },
   "live option":   { pos: "phr", def: "a possibility that is still genuinely open", zh: "仍然可行的选项" },
@@ -48,7 +48,7 @@ const GLOSSARY = {
   "talk around":   { pos: "phr v", def: "to describe a word you can’t remember instead of saying it", zh: "迂回表达" },
   "repair":        { pos: "n",   def: "in conversation: the fixing of a misunderstanding or a slip", zh: "会话修复" },
   "thought group": { pos: "n",   def: "a short chunk of words said together in one breath, with a small pause after", zh: "意群" },
-  "stress":        { pos: "n",   def: "the syllable or word you say longer, louder and higher", zh: "重音" },
+  "stress":        { pos: "n",   def: "the syllable or word you say longer, louder, and higher", zh: "重音" },
   "overlap":       { pos: "v",   def: "to start speaking before the other person has finished", zh: "话轮重叠" },
   "seminar":       { pos: "n",   def: "a small class where students discuss rather than listen", zh: "研讨课" },
   "office hours":  { pos: "n",   def: "set times when a professor is in their office for students to drop in", zh: "答疑时间" },
@@ -60,7 +60,7 @@ const GLOSSARY = {
   "small talk":    { pos: "n",   def: "light, low-stakes conversation with people you don’t know well", zh: "闲聊、寒暄" },
   "pin down":      { pos: "phr v", def: "to define something exactly", zh: "确定、说清楚" },
   "worth it":      { pos: "phr", def: "good enough to justify the effort it took", zh: "值得" },
-  "niche":         { pos: "n",   def: "a small, specialised corner of a subject", zh: "小众领域" },
+  "niche":         { pos: "n",   def: "a small, specialized corner of a subject", zh: "小众领域" },
   "authority":     { pos: "n",   def: "the person in the room who knows the most about it", zh: "权威" },
   "awkward":       { pos: "adj", def: "uncomfortable, socially uneasy", zh: "尴尬" },
   "on the spot":   { pos: "phr", def: "right now, with no time to prepare", zh: "当场" },
@@ -107,7 +107,7 @@ const SECTIONS = [
   items: [
     { type: "prose", html:
       "Three things before you start.\n\n" +
-      "**This survey is also a lesson.** It’s written at the level you’ll meet in a university [[seminar]] or an interview, not at the level of a textbook. Words with a dotted underline are glossed — tap or hover to see the meaning, in English first, Chinese underneath. At the end you can export every word you looked at as a study list.\n\n" +
+      "**This survey is also a lesson.** It’s written at the level you’ll meet in a college [[seminar]] or an interview, not at the level of a textbook. Words with a dotted underline are glossed — tap or hover to see the meaning, in English first, Chinese underneath. At the end you can export every word you looked at as a study list.\n\n" +
       "**Some questions ask you to speak.** You’ll record short answers into this page. That is deliberate: your writing is already strong, so writing-only answers would tell us nothing we don’t know. The recordings are a baseline. In June we’ll play them back next to new ones and you’ll hear the distance you covered — that’s the point of taking them now, while they’re still [[unrehearsed]].\n\n" +
       "**You can be honest about not wanting things.** “I’d rather not” and “I don’t care about this” are useful answers. A year built on what you said you *should* want is a wasted year." },
     { type: "prose", html:
@@ -409,11 +409,11 @@ const SECTIONS = [
           note: "" },
         { v: "b", label: "“Hmm, I’m not sure I agree — doesn’t the data point the other way?”" },
         { v: "c", label: "“Sorry, maybe I misunderstood, and I could be completely wrong, but possibly the data might be slightly different?”" },
-        { v: "d", label: "Say nothing and check afterwards." }
+        { v: "d", label: "Say nothing and check afterward." }
       ] },
     { type: "single", id: "p_disagree_you",
       prompt: "And which one would you actually produce?",
-      help: "If it’s a different letter from the one above, that difference is a whole term’s work — and a very normal one.",
+      help: "If it’s a different letter from the one above, that difference is a whole semester’s work — and a very normal one.",
       options: [
         { v: "a", label: "A — the direct one." },
         { v: "b", label: "B — one [[hedge]], then the point." },
@@ -443,7 +443,7 @@ const SECTIONS = [
         { v: "all",    label: "Talking about myself at all is the uncomfortable part." }
       ] },
     { type: "single", id: "p_smalltalk",
-      prompt: "Someone in a queue says, “Crazy weather, huh?” What is that person asking for?",
+      prompt: "Someone in line says, “Crazy weather, huh?” What is that person asking for?",
       help: "[[small talk|Small talk]] has a function, and it isn’t information.",
       options: [
         { v: "info",   label: "Information about the weather." },
@@ -453,9 +453,9 @@ const SECTIONS = [
       ] },
     { type: "single", id: "p_repair",
       prompt: "You’ve missed what someone said. Twice. They’re about to say it a third time. What do you say?",
-      help: "Conversation [[repair]] is a skill with fixed phrases. Most students only own one of them, and it’s usually “Pardon?”",
+      help: "Conversation [[repair]] is a skill with fixed phrases. Most students only own one of them, and it’s usually “Sorry, what?”",
       options: [
-        { v: "pardon", label: "“Sorry — pardon?”",
+        { v: "pardon", label: "“Sorry — what?”",
           note: "Third time, this gets a straight repeat, and you may miss it again." },
         { v: "sorry",  label: "“Sorry, I still didn’t catch that.”" },
         { v: "target", label: "“Sorry — you want me to meet you *where*?”",
@@ -488,7 +488,7 @@ const SECTIONS = [
   short: "Where this goes",
   eyebrow: "Section 6",
   title: "What is English for, for you?",
-  lede: "You don’t have to have decided. But what we practise this year should depend on which futures are still open.",
+  lede: "You don’t have to have decided. But what we practice this year should depend on which futures are still open.",
   items: [
     { type: "single", id: "f_settled",
       prompt: "How settled is your plan for after graduation?",
@@ -503,8 +503,8 @@ const SECTIONS = [
       prompt: "Which of these are still [[live option|live options]]?",
       help: "Tick everything that hasn’t been ruled out — including ones you’d rather not think about.",
       options: [
-        { v: "us_uni",   label: "University in the US" },
-        { v: "uk_ca_au", label: "University in the UK, Canada or Australia" },
+        { v: "us_uni",   label: "College in the US" },
+        { v: "uk_ca_au", label: "University in the UK, Canada, or Australia" },
         { v: "hk_sg",    label: "University in Hong Kong or Singapore" },
         { v: "cn_uni",   label: "University in mainland China" },
         { v: "gap",      label: "A gap year" },
@@ -602,7 +602,7 @@ const SECTIONS = [
       prompt: "So how should we choose topics this year?",
       options: [
         { v: "mine",   label: "Mostly things I already care about. I’ll speak more if I care." },
-        { v: "school", label: "Mostly things I’ll meet at university or work, even when they bore me." },
+        { v: "school", label: "Mostly things I’ll meet in college or at work, even when they bore me." },
         { v: "mix",    label: "A mix — my topics to build fluency, their topics to build range." },
         { v: "you",    label: "You choose. I don’t want to have to think about it." }
       ] },
@@ -695,7 +695,7 @@ const SECTIONS = [
     listenFor: [
       "Where his ranking contradicts the diagnosis — e.g. ranking writing first when writing is already strong — name the contradiction out loud and let him decide. He’s a senior; the choice can genuinely be his.",
       "The drop question is where the real priorities show. What someone will give up is more informative than what they want.",
-      "d_success must be observable. If it comes back as ‘be more confident’, push once for the behaviour underneath it, then keep the revised version."
+      "d_success must be observable. If it comes back as ‘be more confident’, push once for the behavior underneath it, then keep the revised version."
     ],
     probes: [
       "You ranked X first but in Section 3 you told me Y was the real problem. Talk me through that.",
@@ -827,7 +827,7 @@ const SECTIONS = [
     measuring: "Aspiration, in his own voice, dated and stored.",
     listenFor: [
       "Present tense vs conditional. If he slides into ‘I would like to’, that hedge is worth noticing out loud — gently.",
-      "Are the ‘I can’ statements observable? Store this file and diarise a June replay next to a re-recording of Section 1’s prompt."
+      "Are the ‘I can’ statements observable? Store this file and put a June replay on the calendar, next to a re-recording of Section 1’s prompt."
     ],
     probes: [
       "Which of those is the one you’d be most annoyed to still not have in June?"

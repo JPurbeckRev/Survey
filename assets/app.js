@@ -403,7 +403,7 @@ renderers.sliders = function (it, n) {
   function upd() {
     let sum = 0; it.rows.forEach(r => sum += Number(vals[r.v] || 0));
     totalEl.textContent = "Total: " + sum + (sum === total ? " ✓" : " — aim for " + total);
-    totalEl.style.color = sum === total ? "var(--accent)" : "";
+    totalEl.style.color = sum === total ? "var(--ok)" : "";
     setA(it.id, Object.assign({}, vals));
   }
 
