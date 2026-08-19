@@ -166,6 +166,23 @@ async function restoreAudio() {
   });
 }
 
+/* Wipe this browser and hand the survey to the next person.
+
+   Also switches the tutor panel off. It used to survive a reset, so a tutor
+   who took the survey themselves, cleared it, and passed the laptop over
+   would seat the student in front of notes discussing his own shyness in the
+   third person. Pressing T brings it back, so being wrong in this direction
+   costs one keystroke. */
+
+function resetAll() {
+  if (!confirm("Delete every answer and recording from this browser, and switch the tutor panel off?\n\n" +
+               "Export or send first if you haven\u2019t \u2014 this cannot be undone.")) return;
+  localStorage.removeItem(LS_KEY);
+  try { localStorage.setItem("esl-survey-tutor", "0"); } catch (e) {}
+  db().then(d => { if (d) d.transaction("clips", "readwrite").objectStore("clips").clear(); })
+      .then(() => location.reload(), () => location.reload());
+}
+
 /* ---------- answer accessors ---------- */
 
 /* Whether to show the Chinese gloss. content.js sets the starting position;
@@ -896,19 +913,9 @@ function renderResults(app) {
     w.appendChild(b);
   });
 
-  const reset = el("div", { style: "margin-top:2rem" }, [
-    mkBtn("Clear everything and start over", "", () => {
-      if (!confirm("Delete every answer and recording from this browser, and switch the tutor panel off?\n\n" +
-                   "Export first if you haven\u2019t \u2014 this cannot be undone.")) return;
-      localStorage.removeItem(LS_KEY);
-      /* The panel is off for whoever takes it next. A tutor who wants it back
-         presses T; a student who was never meant to read it never sees it. */
-      try { localStorage.setItem("esl-survey-tutor", "0"); } catch (e) {}
-      db().then(d => { if (d) d.transaction("clips", "readwrite").objectStore("clips").clear(); })
-          .then(() => location.reload(), () => location.reload());
-    })
-  ]);
-  w.appendChild(reset);
+  w.appendChild(el("div", { style: "margin-top:2rem" }, [
+    mkBtn("Clear everything and start over", "", resetAll)
+  ]));
 
   app.appendChild(w);
 }
@@ -1311,6 +1318,17 @@ function tocList() {
     b.addEventListener("click", () => { state.step = i; closeDrawer(); renderStep(); });
     box.appendChild(b);
   });
+
+  /* Reaching the end is not a precondition for starting over: a tutor who has
+     taken the survey themselves needs this before handing the laptop across,
+     from wherever they happen to have stopped. */
+  const foot = el("div", { class: "drawer-foot" });
+  if (backend && backend.signedIn) {
+    foot.appendChild(el("a", { class: "btn btn-sm", href: "tutor" },
+      [document.createTextNode("Open the tutor archive")]));
+  }
+  foot.appendChild(mkBtn("Start over", "btn-sm", resetAll));
+  box.appendChild(foot);
   return box;
 }
 

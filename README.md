@@ -139,6 +139,16 @@ Either way:
 - **Clear it between takers.** "Clear everything and start over" on the results
   page wipes answers and recordings and switches the tutor panel off.
 
+### Starting over
+
+The **☰ sections panel** has **Start over** at the bottom, reachable from any
+point in the survey — you do not have to reach the end to reset. The results
+page carries the same control. Either one wipes the answers and the recordings
+from this browser and switches the tutor panel off.
+
+When a backend is running and you are signed in, that panel also links
+straight to the archive.
+
 ### Taking it yourself first
 
 Worth doing, and it needs one piece of hygiene:

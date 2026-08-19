@@ -782,3 +782,14 @@ body:not(.tutor-on) .tutor { display: none; }
   cursor: pointer;
 }
 .l1-toggle input { accent-color: var(--ink); width: .95rem; height: .95rem; }
+
+/* sections panel: utilities pinned under the list */
+.drawer-foot {
+  margin-top: 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.drawer-foot .btn { text-decoration: none; }
