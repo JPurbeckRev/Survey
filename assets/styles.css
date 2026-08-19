@@ -768,3 +768,17 @@ body:not(.tutor-on) .tutor { display: none; }
   .tutor { display: block !important; break-inside: avoid; }
   a { color: #000; }
 }
+
+/* vocabulary panel: L1 toggle */
+.l1-toggle {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .87rem;
+  color: var(--ink-soft);
+  padding: .35rem .45rem .6rem;
+  margin-bottom: .3rem;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+.l1-toggle input { accent-color: var(--ink); width: .95rem; height: .95rem; }

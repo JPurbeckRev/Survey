@@ -304,6 +304,25 @@ Item types: `prose`, `passage`, `text`, `lines`, `single`, `multi`, `grid`,
 
 Adding a word to `GLOSSARY` makes it glossable everywhere immediately.
 
+### Chinese glosses
+
+Every glossary entry carries a `zh` translation, shown under the English
+definition. Whether an advanced student should see L1 at all is a teaching
+judgement, so it is a setting rather than a decision baked into the file:
+
+- **`SHOW_L1_DEFAULT`** at the top of `assets/content.js` sets the starting
+  position.
+- The **vocabulary panel** (the `A–Z` button) has a **Show Chinese** checkbox
+  that overrides it and remembers the choice per browser.
+
+One switch drives everything — the hover tooltip, the panel, the exported
+study list and the vocabulary section of `summary.md` — so the survey and its
+exports never disagree. Turning it off produces an English-only study list,
+which is the better shape for testing yourself by covering the definition.
+
+Retargeting to a different first language means rewriting the `zh` values (or
+deleting them; entries with no `zh` simply show nothing).
+
 After editing, re-run `python3 build.py` if you distribute the standalone file.
 
 ---

@@ -168,6 +168,26 @@ async function restoreAudio() {
 
 /* ---------- answer accessors ---------- */
 
+/* Whether to show the Chinese gloss. content.js sets the starting position;
+   the vocabulary panel can override it and the choice sticks. Every place a
+   translation could appear -- tooltip, panel, study list, summary -- reads
+   this one function, so the survey and its exports never disagree. */
+
+const L1_KEY = "esl-survey-l1";
+
+function l1On() {
+  try {
+    const v = localStorage.getItem(L1_KEY);
+    if (v === "0") return false;
+    if (v === "1") return true;
+  } catch (e) {}
+  return typeof SHOW_L1_DEFAULT === "undefined" ? true : !!SHOW_L1_DEFAULT;
+}
+
+function setL1(on) {
+  try { localStorage.setItem(L1_KEY, on ? "1" : "0"); } catch (e) {}
+}
+
 function getA(id, dflt) {
   return state.answers[id] === undefined ? dflt : state.answers[id];
 }
@@ -965,7 +985,8 @@ function toMarkdown() {
 
   L.push("## Words glossed during the survey");
   L.push("");
-  vocabList().forEach(v => L.push("- **" + v.w + "** _(" + v.pos + ")_ — " + v.def + (v.zh ? "  ·  " + v.zh : "")));
+  vocabList().forEach(v => L.push("- **" + v.w + "** _(" + v.pos + ")_ — " + v.def +
+    (v.zh && l1On() ? "  ·  " + v.zh : "")));
   L.push("");
   return L.join("\n");
 }
@@ -983,8 +1004,7 @@ function vocabMd() {
   vocabList().forEach(v => {
     L.push("### " + v.w + (v.pos ? "  _(" + v.pos + ")_" : ""));
     L.push(v.def);
-    if (v.zh) L.push("");
-    if (v.zh) L.push("*" + v.zh + "*");
+    if (v.zh && l1On()) { L.push(""); L.push("*" + v.zh + "*"); }
     L.push("");
   });
   return L.join("\n");
@@ -1216,7 +1236,7 @@ function initGloss() {
     if (!g) return;
     pop.innerHTML = '<span class="gw">' + esc(key) + '</span><span class="gp">' + esc(g.pos || "") + "</span>" +
       '<div class="gd">' + esc(g.def) + "</div>" +
-      (g.zh ? '<div class="gz">' + esc(g.zh) + "</div>" : "");
+      (g.zh && l1On() ? '<div class="gz">' + esc(g.zh) + "</div>" : "");
     pop.classList.add("show");
     const r = btn.getBoundingClientRect();
     const pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -1250,13 +1270,19 @@ function openDrawer(which) {
   body.innerHTML = "";
   if (which === "vocab") {
     const list = vocabList();
+    const cb = el("input", { type: "checkbox" });
+    cb.checked = l1On();
+    cb.addEventListener("change", () => { setL1(cb.checked); openDrawer("vocab"); });
+    body.appendChild(el("label", { class: "l1-toggle" }, [
+      cb, el("span", { text: "Show Chinese" })
+    ]));
     if (!list.length) {
       body.appendChild(el("p", { text: "Nothing yet. Tap any dotted word as you read and it collects here." }));
     } else {
       list.forEach(v => body.appendChild(el("div", { class: "vocab-entry" }, [
         el("div", {}, [el("span", { class: "vw", text: v.w }), el("span", { class: "vp", text: v.pos })]),
         el("div", { class: "vd", text: v.def }),
-        v.zh ? el("div", { class: "vz", text: v.zh }) : null
+        v.zh && l1On() ? el("div", { class: "vz", text: v.zh }) : null
       ])));
       body.appendChild(el("div", { style: "margin-top:1rem" }, [
         mkBtn("Export as study list", "btn-sm",

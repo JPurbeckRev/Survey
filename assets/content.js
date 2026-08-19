@@ -24,6 +24,20 @@
      speak    { prompt, help, seconds, required, prep{label,placeholder} }
    ============================================================ */
 
+/* Show the Chinese gloss under the English definition?
+   ------------------------------------------------------------
+   Every glossary entry carries a `zh` translation. Showing it lowers the
+   cost of looking a word up, which matters for a student who might
+   otherwise skip the glosses entirely; hiding it keeps the whole survey
+   in English, which is the stronger position for a student who no longer
+   needs the support. That is a teaching judgement, not a technical one.
+
+   This sets the starting position only. The vocabulary panel (the A-Z
+   button) has a "Show Chinese" checkbox that overrides it and remembers
+   the choice, and the exported study list follows whatever is set. */
+
+const SHOW_L1_DEFAULT = true;
+
 const GLOSSARY = {
   "unrehearsed":   { pos: "adj", def: "not planned or practiced beforehand", zh: "未经准备的" },
   "filler":        { pos: "n",   def: "a sound or word — um, like, you know — that fills a pause while you think", zh: "填充词" },
