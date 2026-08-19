@@ -49,6 +49,38 @@ means recording, amber means something needs attention), never decorative.
 
 ---
 
+## Hosting it
+
+The survey is static — no build, no server, no database — so any static host
+serves it as-is from the repository root.
+
+**Serve it over HTTPS.** The recorder uses `getUserMedia`, which browsers only
+allow in a secure context: `https://`, `localhost`, or a local `file://` page.
+On a plain `http://` host every speaking task fails.
+
+### Render
+
+`render.yaml` in the repo root declares a static site. Either point Render at
+the blueprint, or create the service by hand with these settings:
+
+| Setting | Value |
+|---|---|
+| Type | Static Site |
+| Repository | `JPurbeckRev/Survey` |
+| Branch | `claude/esl-survey-tool-senior-s868v1` |
+| Build command | *(leave empty)* |
+| Publish directory | `.` |
+
+Render issues the TLS certificate automatically, so the microphone works on
+the deployed URL.
+
+### Anywhere else
+
+The same four answers apply to GitHub Pages, Netlify, Cloudflare Pages or an
+S3 bucket: no build, publish the root, serve over HTTPS.
+
+---
+
 ## Using it in a session
 
 The survey is written to be taken **with the tutor in the room**. Roughly 40–50
@@ -168,6 +200,7 @@ assets/content.js       ← all survey wording, glossary, tutor notes
 assets/app.js           engine: rendering, storage, recorder, exports, zip
 assets/styles.css       one stylesheet, light + dark, print rules
 build.py                inlines the above → survey-standalone.html
+render.yaml             static-site blueprint for Render
 ```
 
 No build step is required for normal use; `build.py` only produces the

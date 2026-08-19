@@ -1,0 +1,18 @@
+# Render blueprint — deploys this repo as a static site.
+#
+# The survey is plain HTML, CSS and JS with no build step and no server,
+# so the repository root is already the publishable directory. Everything
+# the student enters stays in their own browser; nothing is sent anywhere,
+# so the deployed site holds no data and needs no backend or database.
+#
+# Serving it over HTTPS is the point: getUserMedia (the recorder) requires
+# a secure context, which https:// and localhost provide and a plain
+# http:// host does not.
+
+services:
+  - type: web
+    name: senior-year-survey
+    runtime: static          # older Render accounts spell this `env: static`
+    buildCommand: ""
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
