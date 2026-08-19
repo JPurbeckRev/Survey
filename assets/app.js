@@ -106,14 +106,15 @@ function load() {
 }
 
 let flashTimer = null;
-function flashSaved() {
+function toast(msg, ms) {
   const f = $("#saveFlash");
   if (!f) return;
-  f.textContent = "Saved";
+  f.textContent = msg;
   f.classList.add("show");
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => f.classList.remove("show"), 1100);
+  flashTimer = setTimeout(() => f.classList.remove("show"), ms || 1100);
 }
+function flashSaved() { toast("Saved"); }
 
 /* ---------- audio storage (IndexedDB) ---------- */
 
@@ -456,7 +457,7 @@ renderers.speak = function (it, n) {
     const player = el("audio", { controls: "controls", src: a.url });
     const again = el("button", { type: "button", class: "btn-sm" }, [document.createTextNode("Record again")]);
     again.addEventListener("click", () => start());
-    const dl = el("a", { class: "btn btn-sm", href: a.url, download: fileNameFor(it.id, a.ext) }, [document.createTextNode("Download")]);
+    const dl = mkBtn("Download", "btn-sm", () => saveBlob(audio[it.id].blob, fileNameFor(it.id, audio[it.id].ext)));
     playback.appendChild(player); playback.appendChild(again); playback.appendChild(dl);
     status.className = "rec-status rec-done";
     status.textContent = "Recorded " + mmss(a.dur || 0) + ". Play it back if you want — then move on.";
@@ -827,7 +828,7 @@ function renderResults(app) {
       list.appendChild(el("div", { class: "audio-row" }, [
         el("span", { class: "al", text: it ? stripMarkup(it.item.prompt).slice(0, 60) : id }),
         el("audio", { controls: "controls", src: a.url }),
-        el("a", { class: "btn btn-sm", href: a.url, download: fileNameFor(id, a.ext) }, [document.createTextNode("Save")])
+        mkBtn("Save", "btn-sm", () => saveBlob(audio[id].blob, fileNameFor(id, audio[id].ext)))
       ]));
     });
     b.appendChild(list);
@@ -836,12 +837,15 @@ function renderResults(app) {
 
   /* exports */
   const ex = el("div", { class: "export-row" });
-  ex.appendChild(mkBtn("Download everything (.zip)", "btn-primary", downloadZip));
-  ex.appendChild(mkBtn("Summary (.md)", "", () => saveBlob(new Blob([toMarkdown()], { type: "text/markdown" }), baseName() + "-summary.md")));
+  if (!HOSTED) ex.appendChild(mkBtn("Download everything (.zip)", "btn-primary", downloadZip));
+  ex.appendChild(mkBtn("Summary (.md)", HOSTED ? "btn-primary" : "", () => saveBlob(new Blob([toMarkdown()], { type: "text/markdown" }), baseName() + "-summary.md")));
   ex.appendChild(mkBtn("Raw answers (.json)", "", () => saveBlob(new Blob([toJSON()], { type: "application/json" }), baseName() + "-answers.json")));
   ex.appendChild(mkBtn("Vocabulary list (.md)", "", () => saveBlob(new Blob([vocabMd()], { type: "text/markdown" }), baseName() + "-vocabulary.md")));
   ex.appendChild(mkBtn("Print / PDF", "", () => window.print()));
   w.appendChild(ex);
+  if (HOSTED) w.appendChild(el("div", { class: "help", html:
+    "Saving one file at a time here, because this viewer confirms each download and doesn’t accept <code>.zip</code>. " +
+    "Open the survey from its own file to get everything, audio included, in a single bundle." }));
 
   w.appendChild(el("hr", { class: "rule" }));
 
@@ -995,7 +999,35 @@ function toJSON() {
   }, null, 2);
 }
 
-function saveBlob(blob, name) {
+/* Saving works two ways. Opened from a file or a normal server, an anchor
+   does it. Inside a host that mediates downloads (the claude.ai artifact
+   viewer), the page must ask, and the viewer confirms each file. */
+
+const HOSTED = !!(window.claude && typeof window.claude.use === "function");
+let downloadsNs;
+
+async function downloads() {
+  if (downloadsNs !== undefined) return downloadsNs;
+  try { downloadsNs = HOSTED ? await window.claude.use("downloads") : null; }
+  catch (e) { downloadsNs = null; }
+  return downloadsNs;
+}
+
+async function saveBlob(blob, name) {
+  const ns = await downloads();
+  if (ns) {
+    try {
+      await ns.save({ filename: name, data: blob });
+      toast("Saved " + name, 2200);
+    } catch (err) {
+      const code = err && err.code;
+      if (code === "declined") return;
+      toast(code === "rejected_extension" || code === "extension_not_enabled"
+        ? "This viewer won’t accept a " + name.split(".").pop() + " file — open the survey locally to save it."
+        : "Couldn’t save that file (" + (code || "error") + ").", 4200);
+    }
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = name;
